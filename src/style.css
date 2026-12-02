@@ -201,3 +201,24 @@ li {
   background: transparent;
   color: #fae3b4;
 }
+
+input,
+select {
+  width: 100%;
+  background: #0c251e;
+  color: inherit;
+  border: 1px solid #819087;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+}
+#share-link {
+  margin: 8px 0;
+}
+#codes {
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+#codes button {
+  margin: 7px 0;
+}

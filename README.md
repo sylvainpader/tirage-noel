@@ -11,3 +11,7 @@ Pour préremplir un lien, ajouter un fragment comme `#p=Camille,Alex,Charlie,Sam
 Node.js 24 et pnpm. Exécuter `pnpm install`, puis `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm format` ou `pnpm build`. Le site statique est généré dans `dist/`.
 
 La version instrumentale de Jingle Bells démarre à l’ouverture si le navigateur autorise la lecture automatique. Le bouton musique permet de la lancer ou de la couper.
+
+## Tirage partagé sur Messenger
+
+Créer le tirage Messenger une seule fois. Partager le lien commun dans le groupe et transmettre le code de chaque personne en privé. Le lien transporte les attributions chiffrées, et chaque code déchiffre uniquement le résultat associé. La roue révèle la même attribution à chaque ouverture sur n’importe quel appareil. Le lien et les codes restent disponibles dans le navigateur de l’organisateur si le stockage local est autorisé.

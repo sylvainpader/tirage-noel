@@ -48,7 +48,43 @@
               rows="3"
               placeholder="Camille, Alex"
             ></textarea>
-            <button type="submit">Préparer la roue</button>
+            <button id="messenger" type="submit">
+              Créer le tirage Messenger
+            </button>
+            <button type="submit" class="secondary">
+              Jouer sur cet appareil
+            </button>
+          </form>
+          <section id="share" hidden>
+            <h2>Partager le tirage</h2>
+            <p>
+              Envoie le lien commun dans le groupe Messenger. Envoie ensuite
+              chaque code en privé à la personne indiquée.
+            </p>
+            <label for="share-link">Lien commun</label>
+            <input id="share-link" readonly />
+            <button id="copy-link" type="button">Copier le lien commun</button>
+            <ul id="codes"></ul>
+            <p id="copy-status" aria-live="polite"></p>
+            <button id="new-share" class="secondary" type="button">
+              Préparer un autre tirage
+            </button>
+          </section>
+          <form id="join" hidden>
+            <h2>Ouvrir mon tirage</h2>
+            <label for="member">Ton prénom</label>
+            <select id="member" required>
+              <option value="">Choisir ton prénom</option>
+            </select>
+            <label for="code">Ton code privé</label>
+            <input
+              id="code"
+              required
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button type="submit">Accéder à ma roue</button>
           </form>
           <div id="play" hidden>
             <p id="progress" class="season"></p>

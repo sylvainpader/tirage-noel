@@ -1,4 +1,5 @@
 import { draw, type Pair } from "./draw.ts";
+import { reveal, seal } from "./shared.ts";
 
 const setup = document.querySelector<HTMLFormElement>("#setup")!;
 const peopleInput = document.querySelector<HTMLTextAreaElement>("#people")!;
@@ -47,6 +48,150 @@ type Round = {
   revealed: boolean;
 };
 let round: Round | null = null;
+type SharedDraw = { people: string[]; eligible: number[][]; tickets: string[] };
+type Organizer = { link: string; people: string[]; codes: string[] };
+const organizerKey = storageKey + ":messenger";
+const join = document.querySelector<HTMLFormElement>("#join")!;
+const share = document.querySelector<HTMLElement>("#share")!;
+const member = document.querySelector<HTMLSelectElement>("#member")!;
+const code = document.querySelector<HTMLInputElement>("#code")!;
+const shareLink = document.querySelector<HTMLInputElement>("#share-link")!;
+const codesList = document.querySelector<HTMLUListElement>("#codes")!;
+const copyStatus = document.querySelector<HTMLElement>("#copy-status")!;
+const sharedFragment = preset.get("tirage");
+let personal: { pair: Pair; options: string[]; revealed: boolean } | null =
+  null;
+
+async function copy(value: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    copyStatus.textContent = label;
+  } catch {
+    copyStatus.textContent =
+      "Sélectionne le texte pour le copier manuellement.";
+  }
+}
+
+function showOrganizer(organizer: Organizer) {
+  setup.hidden = true;
+  play.hidden = true;
+  share.hidden = false;
+  shareLink.value = organizer.link;
+  codesList.replaceChildren();
+  organizer.people.forEach((name, index) => {
+    const code = organizer.codes[index]!;
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = "Copier le code de " + name;
+    button.addEventListener(
+      "click",
+      () => void copy(code, "Code de " + name + " copié."),
+    );
+    row.append(name + " · " + code, button);
+    codesList.append(row);
+  });
+  document.querySelector<HTMLButtonElement>("#copy-link")!.onclick = () =>
+    void copy(organizer.link, "Lien commun copié.");
+}
+
+document.querySelector("#new-share")!.addEventListener("click", () => {
+  if (
+    !confirm(
+      "Créer un nouveau tirage ? Le lien déjà envoyé restera utilisable.",
+    )
+  )
+    return;
+  try {
+    localStorage.removeItem(organizerKey);
+  } catch {
+    /* Storage is optional. */
+  }
+  share.hidden = true;
+  copyStatus.textContent = "";
+  setup.hidden = false;
+  peopleInput.focus();
+});
+
+function readShared(fragment: string): SharedDraw {
+  const data = JSON.parse(
+    new TextDecoder().decode(
+      Uint8Array.from(atob(fragment), (value) => value.charCodeAt(0)),
+    ),
+  ) as SharedDraw;
+  const { people, eligible, tickets } = data;
+  if (
+    !Array.isArray(people) ||
+    people.length < 2 ||
+    people.length > 12 ||
+    !people.every((name) => typeof name === "string" && name.length > 0) ||
+    new Set(people).size !== people.length ||
+    !Array.isArray(tickets) ||
+    tickets.length !== people.length ||
+    !tickets.every(
+      (ticket) => typeof ticket === "string" && /^[\w-]{39}$/.test(ticket),
+    ) ||
+    !Array.isArray(eligible) ||
+    eligible.length !== people.length ||
+    !eligible.every(
+      (list, i) =>
+        Array.isArray(list) &&
+        list.length > 0 &&
+        list.every(
+          (j) => Number.isInteger(j) && j >= 0 && j < people.length && j !== i,
+        ),
+    )
+  ) {
+    throw new Error("Lien invalide");
+  }
+  return data;
+}
+
+function openShared(fragment: string) {
+  setup.hidden = true;
+  paint(placeholder);
+  try {
+    const data = readShared(fragment);
+    join.hidden = false;
+    data.people.forEach((name, index) =>
+      member.add(new Option(name, String(index))),
+    );
+    join.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = join.querySelector("button")!;
+      if (submit.disabled || !member.value) return;
+      submit.disabled = true;
+      const index = Number(member.value);
+      const recipient = await reveal(data.tickets[index]!, code.value.trim());
+      submit.disabled = false;
+      if (recipient === null || !data.eligible[index]?.includes(recipient)) {
+        error.textContent = "Ce code ne correspond pas au prénom choisi.";
+        return;
+      }
+      error.textContent = "";
+      personal = {
+        pair: [data.people[index]!, data.people[recipient]!],
+        options: data.eligible[index].map((option) => data.people[option]!),
+        revealed: false,
+      };
+      code.value = "";
+      join.hidden = true;
+      play.hidden = false;
+      progress.textContent = "Ton tirage";
+      giver.textContent = "À toi de jouer, " + personal.pair[0];
+      result.textContent = "Fais tourner la roue pour découvrir ton résultat.";
+      reset.hidden = true;
+      next.hidden = true;
+      summary.hidden = true;
+      paint(personal.options);
+      spin.focus();
+    });
+  } catch {
+    error.textContent =
+      "Ce lien de tirage est incomplet ou invalide. Demande à l’organisateur de le renvoyer.";
+  }
+}
 
 function save() {
   try {
@@ -142,7 +287,7 @@ function showRound() {
   );
 }
 
-setup.addEventListener("submit", (event) => {
+setup.addEventListener("submit", async (event) => {
   event.preventDefault();
   error.textContent = "";
   const people = peopleInput.value
@@ -183,6 +328,47 @@ setup.addEventListener("submit", (event) => {
     error.textContent = "Ces exclusions rendent le tirage impossible.";
     return;
   }
+  if (event.submitter?.id === "messenger") {
+    const buttons = [...setup.querySelectorAll("button")];
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    try {
+      const { tickets, codes } = await seal(
+        pairs.map(([, recipient]) => people.indexOf(recipient)),
+      );
+      const eligible = people.map((name, index) =>
+        people.flatMap((other, otherIndex) =>
+          index !== otherIndex &&
+          !couples.some((pair) => pair.includes(name) && pair.includes(other))
+            ? [otherIndex]
+            : [],
+        ),
+      );
+      const data: SharedDraw = { people, eligible, tickets };
+      const bytes = new TextEncoder().encode(JSON.stringify(data));
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({
+        tirage: btoa(String.fromCharCode(...bytes)),
+      }).toString();
+      const organizer = { link: url.href, people, codes };
+      try {
+        localStorage.setItem(organizerKey, JSON.stringify(organizer));
+      } catch {
+        /* Storage is optional. */
+      }
+      showOrganizer(organizer);
+      shareLink.focus();
+    } catch {
+      error.textContent =
+        "Impossible de créer le lien. Ouvre le site avec son adresse HTTPS et réessaie.";
+    } finally {
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
+    return;
+  }
   round = { pairs, couples, index: 0, revealed: false };
   save();
   showRound();
@@ -190,18 +376,36 @@ setup.addEventListener("submit", (event) => {
 });
 
 spin.addEventListener("click", () => {
+  if (personal) {
+    if (personal.revealed || spin.disabled) return;
+    const ticket = personal;
+    animateWheel(ticket.options, ticket.pair[1], () => {
+      ticket.revealed = true;
+      spin.hidden = true;
+      result.textContent = "Tu offres un cadeau à " + ticket.pair[1] + " !";
+    });
+    return;
+  }
   if (!round || round.revealed || spin.disabled) return;
   const current = round;
   const options = choices(current);
   const recipient = current.pairs[current.index]![1];
-  const rotation = fullTurn * (5 - options.indexOf(recipient) / options.length);
-  const finish = () => {
+  animateWheel(options, recipient, () => {
     current.revealed = true;
     save();
     showRound();
     (next.hidden ? summary.querySelector("summary") : next)?.focus();
-  };
+  });
+});
+
+function animateWheel(
+  options: string[],
+  recipient: string,
+  finish: () => void,
+) {
+  const rotation = fullTurn * (5 - options.indexOf(recipient) / options.length);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    paint(options, rotation);
     finish();
     return;
   }
@@ -217,7 +421,7 @@ spin.addEventListener("click", () => {
     else finish();
   }
   requestAnimationFrame(animate);
-});
+}
 
 next.addEventListener("click", () => {
   if (!round?.revealed || round.index >= round.pairs.length - 1) return;
@@ -252,7 +456,17 @@ try {
 } catch {
   round = null;
 }
-showRound();
+if (sharedFragment !== null) {
+  openShared(sharedFragment);
+} else {
+  showRound();
+  try {
+    const savedOrganizer = localStorage.getItem(organizerKey);
+    if (savedOrganizer) showOrganizer(JSON.parse(savedOrganizer) as Organizer);
+  } catch {
+    /* Storage is optional. */
+  }
+}
 
 const audio = document.querySelector<HTMLAudioElement>("#carol")!;
 const music = document.querySelector<HTMLButtonElement>("#music")!;
