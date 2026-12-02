@@ -35,72 +35,9 @@
           </div>
         </div>
         <div class="panel">
-          <form id="setup">
-            <h2>Préparer le tirage</h2>
-            <label for="people">Participants, un prénom par ligne</label>
-            <textarea id="people" rows="8" required></textarea>
-            <label for="couples"
-              >Couples exclus, deux prénoms par ligne séparés par une
-              virgule</label
-            >
-            <textarea
-              id="couples"
-              rows="3"
-              placeholder="Camille, Alex"
-            ></textarea>
-            <button id="messenger" type="submit">
-              Créer le tirage Messenger
-            </button>
-            <button type="submit" class="secondary">
-              Jouer sur cet appareil
-            </button>
-          </form>
-          <section id="share" hidden>
-            <h2>Partager le tirage</h2>
-            <p>
-              Envoie le lien commun dans le groupe Messenger. Envoie ensuite
-              chaque code en privé à la personne indiquée.
-            </p>
-            <label for="share-link">Lien commun</label>
-            <input id="share-link" readonly />
-            <button id="copy-link" type="button">Copier le lien commun</button>
-            <ul id="codes"></ul>
-            <p id="copy-status" aria-live="polite"></p>
-            <button id="new-share" class="secondary" type="button">
-              Préparer un autre tirage
-            </button>
-          </section>
-          <form id="join" hidden>
-            <h2>Ouvrir mon tirage</h2>
-            <label for="member">Ton prénom</label>
-            <select id="member" required>
-              <option value="">Choisir ton prénom</option>
-            </select>
-            <label for="code">Ton code privé</label>
-            <input
-              id="code"
-              required
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-            />
-            <button type="submit">Accéder à ma roue</button>
-          </form>
-          <div id="play" hidden>
-            <p id="progress" class="season"></p>
-            <h2 id="giver"></h2>
-            <p id="result" aria-live="polite"></p>
-            <button id="spin" type="button">Tourner la roue</button>
-            <button id="next" type="button" hidden>Participant suivant</button>
-            <details id="summary" hidden>
-              <summary>Voir les attributions</summary>
-              <ul id="assignments"></ul>
-            </details>
-            <button id="reset" type="button" class="secondary">
-              Recommencer
-            </button>
-          </div>
-          <p id="error" role="alert"></p>
+          <h2 id="wheel-title">À qui le tour ?</h2>
+          <p id="result" aria-live="polite"></p>
+          <button id="spin" type="button">Tourner la roue</button>
         </div>
       </section>
     </main>

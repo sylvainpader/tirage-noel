@@ -98,24 +98,6 @@ canvas {
   border-radius: 22px;
   background: #132f28;
 }
-form {
-  display: grid;
-  gap: 12px;
-}
-label {
-  margin-top: 6px;
-  color: #e2d9be;
-}
-textarea {
-  width: 100%;
-  resize: vertical;
-  font: inherit;
-  border: 1px solid #819087;
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: #0c251e;
-  color: inherit;
-}
 button {
   width: 100%;
   padding: 13px 15px;
@@ -131,33 +113,14 @@ button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
-button.secondary {
-  margin-top: 15px;
-  color: #f0cc86;
-  background: transparent;
-  border-color: #a68c58;
-}
 :focus-visible {
   outline: 3px solid #ffdc94;
   outline-offset: 3px;
-}
-#error {
-  color: #ffb6a8;
-  margin-bottom: 0;
-}
-#error:empty {
-  display: none;
 }
 #result {
   min-height: 3rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-summary {
-  cursor: pointer;
-}
-li {
-  padding: 4px 0;
 }
 @media (max-width: 720px) {
   main {
@@ -200,25 +163,4 @@ li {
   border-color: #b49b69;
   background: transparent;
   color: #fae3b4;
-}
-
-input,
-select {
-  width: 100%;
-  background: #0c251e;
-  color: inherit;
-  border: 1px solid #819087;
-  border-radius: 8px;
-  padding: 10px 12px;
-  font: inherit;
-}
-#share-link {
-  margin: 8px 0;
-}
-#codes {
-  padding-left: 1.25rem;
-  overflow-wrap: anywhere;
-}
-#codes button {
-  margin: 7px 0;
 }
